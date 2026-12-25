@@ -5,7 +5,7 @@
   const boleto = window.UtilitariosBoleto;
   const nfeXml = window.UtilitariosNFeXML;
   const devSec = window.UtilitariosDevSec;
-  const STORAGE_THEME = 'utilitarios_br_theme';
+  const STORAGE_THEME = 'utilitarios_br_theme_v2';
 
   function $(id) {
     return document.getElementById(id);
@@ -45,19 +45,14 @@
     }
   }
 
-  // Tema
+  // Tema claro institucional (padrão BMC) / modo escuro azul marinho opcional
   function initTheme() {
     const saved = localStorage.getItem(STORAGE_THEME);
-    const preferred =
-      saved === 'light' || saved === 'dark'
-        ? saved
-        : window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
-          ? 'light'
-          : 'dark';
+    const preferred = saved === 'dark' || saved === 'light' ? saved : 'light';
     applyTheme(preferred);
 
     $('btn-theme').addEventListener('click', () => {
-      const next = (document.documentElement.getAttribute('data-theme') || 'dark') === 'dark' ? 'light' : 'dark';
+      const next = (document.documentElement.getAttribute('data-theme') || 'light') === 'light' ? 'dark' : 'light';
       applyTheme(next);
       localStorage.setItem(STORAGE_THEME, next);
     });
@@ -65,7 +60,7 @@
 
   function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
-    setText('theme-label', theme === 'dark' ? 'Tema claro' : 'Tema escuro');
+    setText('theme-label', theme === 'light' ? 'Modo escuro' : 'Modo claro');
   }
 
   // Abas com teclado
