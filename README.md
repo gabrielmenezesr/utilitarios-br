@@ -1,133 +1,114 @@
-<div align="center">
+# utilitarios-br
 
-# Utilitários BR
-
-**Caixa de ferramentas brasileiras rodando 100% no navegador — suporte ao novo CNPJ alfanumérico, decodificador de chave NF-e (44 dígitos), JSON/XML, valor por extenso em reais e utilitários de texto.**
-
-[![Demo ao vivo](https://img.shields.io/badge/Demo_ao_vivo-GitHub_Pages-059669?style=for-the-badge&logo=githubpages&logoColor=white)](https://gabrielmenezesr.github.io/utilitarios-br/)
-[![Licença MIT](https://img.shields.io/badge/Licen%C3%A7a-MIT-0EA5E9?style=for-the-badge)](./LICENSE)
-[![Zero Dependências](https://img.shields.io/badge/Depend%C3%AAncias-Zero-10B981?style=for-the-badge)](#arquitetura-e-estrutura)
 [![CI](https://github.com/gabrielmenezesr/utilitarios-br/actions/workflows/ci.yml/badge.svg)](https://github.com/gabrielmenezesr/utilitarios-br/actions/workflows/ci.yml)
+![MIT](https://img.shields.io/badge/license-MIT-059669?style=flat-square)
+![Client-side](https://img.shields.io/badge/runtime-100%25%20local-0f172a?style=flat-square)
 
-<br />
+Ferramentas brasileiras para o dia a dia de quem mexe com documentos fiscais, boletos, dados e código — rodando **100% na memória do navegador**, sem backend e sem enviar nada para servidor de terceiros.
 
-**[Acessar aplicação no ar →](https://gabrielmenezesr.github.io/utilitarios-br/)**
+> **Abrir no navegador (sem instalar nada):** https://gabrielmenezesr.github.io/utilitarios-br/
 
-</div>
+## Por que este projeto existe
 
----
+Sempre que surge a necessidade de conferir uma chave de NF-e, ler um XML rápido, checar o vencimento de um boleto ou formatar um JSON/XML, a busca costuma levar a sites cheios de anúncio que enviam o que você colou para um backend desconhecido.
 
-## Visão geral
-
-O **Utilitários BR** reúne ferramentas práticas para o dia a dia de desenvolvimento e operações no Brasil, construídas exclusivamente em **HTML5, CSS3 e JavaScript puros** (sem frameworks, sem etapa de build e sem backend).
-
-Toda a lógica de validação, decodificação e formatação fica isolada no módulo UMD `js/utilitarios-engine.js`, testado automaticamente com `node:test` (Node.js 24) no GitHub Actions.
-
-### Privacidade em primeiro lugar
-
-Nenhum dado digitado ou colado sai do seu navegador — não há envio de documentos, chaves fiscais ou trechos de JSON/XML para nenhum servidor externo.
+O `utilitarios-br` resolve isso com HTML, CSS e JavaScript puros, organizados em módulos UMD independentes que também podem ser importados diretamente em scripts Node.js.
 
 ---
 
-## Ferramentas incluídas
+## O que você consegue fazer nele
 
-| Módulo | O que faz | Destaques |
-|---|---|---|
-| **1. CPF & CNPJ** | Valida e gera documentos matematicamente válidos para testes de software | Suporte completo ao **CNPJ numérico** e ao **novo CNPJ alfanumérico (IN RFB nº 2.229/2024)** |
-| **2. Chave NF-e (44d)** | Decodifica chaves de acesso de NF-e, NFC-e, CT-e e MDF-e | Tabela oficial das 27 UFs IBGE, validação do DV Módulo 11, extração de CNPJ/série/número e gerador de exemplo fictício |
-| **3. JSON & XML** | Formata (2 espaços), minifica e valida sintaxe/tags | Contagem de chaves/caracteres e detecção de tags XML não fechadas ou trocadas |
-| **4. Moeda & Extenso** | Formata valores em `R$` e escreve o **valor por extenso** completo em português | Concordância gramatical até centenas de bilhões + máscaras rápidas de CEP, telefone BR e slug |
-| **5. Texto & Timestamp** | Conta caracteres, palavras, linhas e tempo estimado de leitura | Conversão rápida (`MAIÚSCULAS`, `camelCase`, `snake_case`, `kebab-case`) + conversor Unix s/ms ↔ UTC ↔ Brasília |
+### Fiscal & Bancário
+- **Boleto Bancário FEBRABAN (47 dígitos):** valida os 3 dígitos verificadores de campo (Módulo 10) e o DV geral do código de barras (Módulo 11), identifica o banco emissor, reconstrói o código de barras de 44 posições e calcula a data de vencimento já respeitando o **reset do fator FEBRABAN de 22/02/2025**.
+- **Leitor Local de XML de NF-e:** arraste um `.xml` (ou use o XML fictício incluso) para inspecionar cabeçalho, emitente, destinatário, totais, duplicatas (`<dup>`) e itens (`<det>`) sem fazer upload.
+- **Decodificador de Chave NF-e / NFC-e / CT-e (44 dígitos):** separa UF (IBGE), mês/ano, CNPJ do emitente, modelo fiscal, série, número, tipo de emissão e valida o DV Módulo 11.
 
----
+### Documentos, Valores & Texto BR
+- **CPF e CNPJ (numérico + novo alfanumérico):** valida e gera documentos fictícios para QA/testes seguindo a **IN RFB nº 2.229/2024** (incluindo o caso de referência `12.ABC.345/01DE-35`).
+- **Moeda BRL e Valor por Extenso:** escreve valores em reais e centavos com concordância gramatical para contratos e recibos, além de máscaras de CEP, telefone brasileiro e gerador de slug.
+- **Texto & Timestamp:** contagem de palavras/caracteres/tempo de leitura, conversão de caixa (`camelCase`, `snake_case`, `kebab-case`) e conversão entre Unix (s/ms), ISO UTC e horário de Brasília.
 
-## Especificações técnicas implementadas
-
-### Novo CNPJ Alfanumérico (RFB — IN nº 2.229/2024)
-- **Estrutura:** 12 posições alfanuméricas (`0–9`, `A–Z`) + 2 dígitos verificadores numéricos (`0–9`), formatados como `XX.XXX.XXX/XXXX-XX`.
-- **Cálculo dos DVs:** cada caractere das 12 posições iniciais é convertido pela regra oficial `ASCII - 48` (`'0' = 0` até `'9' = 9`, `'A' = 17` até `'Z' = 42`), aplicando pesos Módulo 11 (`[5,4,3,2,9,8,7,6,5,4,3,2]` e `[6,5,4,3,2,9,8,7,6,5,4,3,2]`).
-- **Caso oficial coberto nos testes:** `12.ABC.345/01DE-35` (DV esperado `35`).
-
-### Layout da Chave de Acesso SEFAZ (44 dígitos)
-| Posições | Campo | Significado |
-|---|---|---|
-| `01–02` | `cUF` | Código IBGE da UF do emitente |
-| `03–06` | `AAMM` | Ano e mês de emissão |
-| `07–20` | `CNPJ` | CNPJ do emitente |
-| `21–22` | `mod` | Modelo fiscal (`55` NF-e, `65` NFC-e, `57` CT-e, `58` MDF-e, `67` CT-e OS) |
-| `23–25` | `serie` | Série do documento |
-| `26–34` | `nNF` | Número do documento fiscal |
-| `35` | `tpEmis` | Forma de emissão (`1` Normal, contingências) |
-| `36–43` | `cNF` | Código numérico da chave |
-| `44` | `cDV` | Dígito verificador (Módulo 11, pesos `2..9` da direita para a esquerda) |
+### Dev & Segurança
+- **JSON & XML:** indentação, minificação, contagem de chaves e detecção de tags XML não fechadas ou trocadas.
+- **Base64 UTF-8 & URL:** codificação e decodificação preservando acentuação do português.
+- **UUID v4 & Senhas Fortes:** geração com entropia criptográfica local (`crypto.getRandomValues`) e cálculo da entropia em bits.
 
 ---
 
-## Arquitetura e estrutura
+## Usando os módulos diretamente no Node.js
 
-```text
-utilitarios-br/
-├── .github/
-│   └── workflows/
-│       └── ci.yml                  # Testes automáticos no Node.js 24 (push e PR)
-├── css/
-│   └── styles.css                  # Design system responsivo com tema escuro/claro
-├── js/
-│   ├── utilitarios-engine.js       # Motor puro em UMD (navegador + Node)
-│   └── app.js                      # Interface interativa, abas acessíveis e cópia rápida
-├── tests/
-│   └── utilitarios-engine.test.js  # Suíte de testes unitários com node:test
-├── .gitattributes                  # Finais de linha padronizados em LF
-├── .gitignore
-├── .nojekyll                       # Publicação estática direta no GitHub Pages
-├── favicon.svg                     # Ícone vetorial
-├── index.html                      # Estrutura semântica das 5 ferramentas
-├── LICENSE                         # Licença MIT
-└── README.md
+Cada motor em `js/` é escrito em UMD e não depende de nenhum pacote externo:
+
+```js
+const util = require('./js/utilitarios-engine.js');
+const boleto = require('./js/boleto-engine.js');
+const nfeXml = require('./js/nfe-xml-parser.js');
+const devSec = require('./js/dev-security-engine.js');
+
+// Validar o novo CNPJ alfanumérico
+console.log(util.validarCNPJ('12.ABC.345/01DE-35'));
+// -> { valido: true, tipo: 'alfanumerico', dvEsperado: '35', ... }
+
+// Escrever valor por extenso em reais
+console.log(util.valorPorExtensoBRL('25.430,85'));
+// -> 'vinte e cinco mil quatrocentos e trinta reais e oitenta e cinco centavos'
+
+// Decodificar uma linha digitável bancária (47 dígitos)
+const linhaExemplo = boleto.gerarBoletoExemplo({ banco: '341', valorCentavos: 184590 });
+console.log(boleto.decodificarLinhaDigitavel(linhaExemplo).vencimento);
+// -> { fator: 1692, dataVigente: '15/01/2027', ciclo: 'pos_2025', ... }
+
+// Ler um XML de NF-e e gerar uma senha criptográfica
+const nota = nfeXml.lerXmlNFe(nfeXml.gerarXmlNFeExemplo());
+console.log(nota.numero, nota.totais.valorNota, nota.duplicatas.length);
+console.log(devSec.gerarSenhaForte({ tamanho: 20 }));
 ```
 
 ---
 
-## Como rodar localmente
+## Referências técnicas rápidas
+
+<details>
+<summary><strong>1. Regra do novo CNPJ alfanumérico (IN RFB nº 2.229/2024)</strong></summary>
+
+- As 12 primeiras posições aceitam `0–9` e `A–Z`; os 2 dígitos verificadores permanecem numéricos (`0–9`).
+- Cada caractere é convertido pelo valor `código ASCII - 48` (`'0' = 0` .. `'9' = 9`, `'A' = 17` .. `'Z' = 42`).
+- Os pesos Módulo 11 permanecem `[5,4,3,2,9,8,7,6,5,4,3,2]` para o 1º DV e `[6,5,4,3,2,9,8,7,6,5,4,3,2]` para o 2º DV.
+
+</details>
+
+<details>
+<summary><strong>2. Linha digitável FEBRABAN (47 dígitos) e o reset de 22/02/2025</strong></summary>
+
+- **Campos 1, 2 e 3:** validados individualmente via Módulo 10.
+- **Campo 4 (posição 33):** DV geral do código de barras (44 dígitos), calculado via Módulo 11 (resultados `0`, `10` ou `11` viram `1`).
+- **Campo 5:** 4 dígitos do fator de vencimento + 10 dígitos do valor em centavos.
+- **Reset FEBRABAN:** após o fator `9999` (`21/02/2025`), a contagem reiniciou em `1000` = `22/02/2025`. O motor calcula automaticamente `22/02/2025 + (fator - 1000) dias` para o ciclo vigente.
+
+</details>
+
+<details>
+<summary><strong>3. Posições dos 44 dígitos da Chave de Acesso SEFAZ</strong></summary>
+
+`cUF (2)` · `AAMM (4)` · `CNPJ (14)` · `mod (2)` · `serie (3)` · `nNF (9)` · `tpEmis (1)` · `cNF (8)` · `cDV (1, Módulo 11)`
+
+</details>
+
+---
+
+## Rodar e testar localmente
+
+Sem `npm install` e sem etapa de build:
 
 ```bash
-# Clonar o repositório
 git clone https://github.com/gabrielmenezesr/utilitarios-br.git
 cd utilitarios-br
 
-# Opção 1: Python
+# Rodar toda a suíte (15 testes unitários no Node 18+)
+node --test tests/*.test.js
+
+# Subir localmente para abrir no navegador
 python -m http.server 8080
-
-# Opção 2: Node.js (npx)
-npx serve .
 ```
 
-Abra `http://localhost:8080` no navegador.
-
-### Executar os testes unitários
-
-Requer Node.js 18+ (testado no Node.js 24):
-
-```bash
-node --test tests/utilitarios-engine.test.js
-```
-
----
-
-## Roadmap (próximas evoluções)
-
-- [ ] Decodificador de linha digitável de boletos bancários (FEBRABAN — banco, fator de vencimento e valor)
-- [ ] Leitor local de arquivo XML de NF-e (extração visual de emitente, destinatário, duplicatas e itens sem upload)
-- [ ] Codificador/decodificador Base64 e URL Encode/Decode
-- [ ] Gerador de UUID v4 e senhas fortes com entropia local (`crypto.getRandomValues`)
-- [ ] Suporte offline como PWA
-
----
-
-## Aviso
-
-Os geradores de CPF, CNPJ e chave de exemplo produzem **dados fictícios apenas para testes de software e desenvolvimento**.
-
-## Licença
-
-Distribuído sob a licença **MIT**. Consulte [LICENSE](./LICENSE) para mais detalhes.
+Os geradores de CPF, CNPJ, boleto e XML produzem apenas dados fictícios para testes de software. Projeto open source sob licença [MIT](./LICENSE).
