@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Utilitários BR — Ferramentas Web para Desenvolvedores e Negócios</title>
+  <meta name="description" content="Caixa de utilitários brasileiros 100% no navegador: validador/gerador de CPF e CNPJ (numérico e alfanumérico), decodificador de chave NF-e (44 dígitos), JSON/XML, valor por extenso em reais e máscaras BR." />
+  <meta property="og:title" content="Utilitários BR — Ferramentas Web" />
+  <meta property="og:description" content="CPF/CNPJ alfanumérico, decodificador de chave NF-e, formatador JSON/XML, valor por extenso BRL e utilitários de texto rodando 100% localmente." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://gabrielmenezesr.github.io/utilitarios-br/" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+          </svg>
+        </span>
+        <div>
+          <h1 class="brand-title">Utilitários BR</h1>
+          <p class="brand-sub">Ferramentas brasileiras 100% no navegador · Open Source (MIT)</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="btn-theme" class="btn btn-ghost" aria-label="Alternar tema claro e escuro">
+          <span id="theme-label">Tema claro</span>
+        </button>
+        <a class="btn btn-outline" href="https://github.com/gabrielmenezesr/utilitarios-br" target="_blank" rel="noopener noreferrer">
+          GitHub
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <nav class="tabs" role="tablist" aria-label="Ferramentas disponíveis">
+      <button type="button" class="tab is-active" role="tab" id="tab-docs" aria-selected="true" aria-controls="panel-docs" data-tab="docs">
+        CPF &amp; CNPJ
+      </button>
+      <button type="button" class="tab" role="tab" id="tab-nfe" aria-selected="false" aria-controls="panel-nfe" data-tab="nfe">
+        Chave NF-e (44d)
+      </button>
+      <button type="button" class="tab" role="tab" id="tab-code" aria-selected="false" aria-controls="panel-code" data-tab="code">
+        JSON &amp; XML
+      </button>
+      <button type="button" class="tab" role="tab" id="tab-brl" aria-selected="false" aria-controls="panel-brl" data-tab="brl">
+        Moeda &amp; Extenso
+      </button>
+      <button type="button" class="tab" role="tab" id="tab-text" aria-selected="false" aria-controls="panel-text" data-tab="text">
+        Texto &amp; Timestamp
+      </button>
+    </nav>
+
+    <!-- 1. CPF & CNPJ -->
+    <section id="panel-docs" class="panel" role="tabpanel" aria-labelledby="tab-docs">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Validar CPF ou CNPJ</h2>
+            <p>Suporte completo ao <strong>CNPJ numérico</strong> e ao <strong>novo CNPJ alfanumérico</strong> (IN RFB nº 2.229/2024).</p>
+          </div>
+          <div class="field">
+            <label for="doc-input">Digite ou cole um CPF ou CNPJ</label>
+            <input type="text" id="doc-input" placeholder="Ex.: 12.ABC.345/01DE-35 ou 11.222.333/0001-81" value="12.ABC.345/01DE-35" autocomplete="off" />
+          </div>
+          <div id="doc-result" class="status-box" aria-live="polite"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Gerador para testes de software</h2>
+            <p>Gera documentos matematicamente válidos <strong>apenas para desenvolvimento e QA</strong>.</p>
+          </div>
+
+          <div class="gen-list">
+            <div class="gen-row">
+              <div>
+                <span class="gen-label">CPF de teste</span>
+                <strong class="gen-val" id="gen-cpf-val">—</strong>
+              </div>
+              <div class="gen-actions">
+                <button type="button" id="btn-gen-cpf" class="btn btn-primary">Gerar</button>
+                <button type="button" class="btn btn-outline btn-copy" data-copy-target="gen-cpf-val">Copiar</button>
+              </div>
+            </div>
+
+            <div class="gen-row">
+              <div>
+                <span class="gen-label">CNPJ numérico de teste</span>
+                <strong class="gen-val" id="gen-cnpj-num-val">—</strong>
+              </div>
+              <div class="gen-actions">
+                <button type="button" id="btn-gen-cnpj-num" class="btn btn-primary">Gerar</button>
+                <button type="button" class="btn btn-outline btn-copy" data-copy-target="gen-cnpj-num-val">Copiar</button>
+              </div>
+            </div>
+
+            <div class="gen-row">
+              <div>
+                <span class="gen-label">CNPJ alfanumérico (padrão 2026+)</span>
+                <strong class="gen-val" id="gen-cnpj-alfa-val">—</strong>
+              </div>
+              <div class="gen-actions">
+                <button type="button" id="btn-gen-cnpj-alfa" class="btn btn-primary">Gerar</button>
+                <button type="button" class="btn btn-outline btn-copy" data-copy-target="gen-cnpj-alfa-val">Copiar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Chave NF-e -->
+    <section id="panel-nfe" class="panel" role="tabpanel" aria-labelledby="tab-nfe" hidden>
+      <div class="card">
+        <div class="card-head row-between">
+          <div>
+            <h2>Decodificador de Chave NF-e / NFC-e / CT-e (44 dígitos)</h2>
+            <p>Extrai UF, mês/ano, CNPJ do emitente, modelo, série, número e valida o dígito verificador Módulo 11 localmente.</p>
+          </div>
+          <button type="button" id="btn-nfe-sample" class="btn btn-outline">Carregar exemplo fictício</button>
+        </div>
+
+        <div class="field">
+          <label for="nfe-input">Chave de acesso (44 dígitos, com ou sem espaços)</label>
+          <input type="text" id="nfe-input" class="mono-input" placeholder="Cole os 44 dígitos da chave de acesso..." autocomplete="off" />
+        </div>
+
+        <p class="form-error" id="err-nfe" role="alert" aria-live="polite"></p>
+        <div id="nfe-grid" class="kpi-grid kpi-grid-3"></div>
+      </div>
+    </section>
+
+    <!-- 3. JSON & XML -->
+    <section id="panel-code" class="panel" role="tabpanel" aria-labelledby="tab-code" hidden>
+      <div class="card">
+        <div class="card-head row-between">
+          <div>
+            <h2>Formatador e Validador de JSON &amp; XML</h2>
+            <p>Formate, valide tags/sintaxe e minifique estruturas JSON ou XML sem sair do navegador.</p>
+          </div>
+          <div class="segmented" role="group" aria-label="Formato do código">
+            <button type="button" id="mode-json" class="seg-btn is-active">JSON</button>
+            <button type="button" id="mode-xml" class="seg-btn">XML</button>
+          </div>
+        </div>
+
+        <div class="code-grid">
+          <div class="field">
+            <label for="code-input">Entrada</label>
+            <textarea id="code-input" rows="12" spellcheck="false"></textarea>
+          </div>
+          <div class="field">
+            <label for="code-output">Saída formatada</label>
+            <textarea id="code-output" rows="12" readonly spellcheck="false"></textarea>
+          </div>
+        </div>
+
+        <p class="form-error" id="err-code" role="alert" aria-live="polite"></p>
+        <div class="form-actions">
+          <button type="button" id="btn-code-format" class="btn btn-primary">Formatar (2 espaços)</button>
+          <button type="button" id="btn-code-minify" class="btn btn-outline">Minificar</button>
+          <button type="button" id="btn-code-sample" class="btn btn-ghost">Exemplo</button>
+          <button type="button" id="btn-code-copy" class="btn btn-outline">Copiar saída</button>
+          <span class="muted" id="code-stats"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Moeda & Extenso -->
+    <section id="panel-brl" class="panel" role="tabpanel" aria-labelledby="tab-brl" hidden>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Valor por Extenso (BRL)</h2>
+            <p>Escreve valores monetários em português correto para contratos, recibos e documentos.</p>
+          </div>
+          <div class="field">
+            <label for="brl-input">Valor em reais (ex.: 1250,45 ou 1.250,45)</label>
+            <input type="text" id="brl-input" value="25.430,85" autocomplete="off" />
+          </div>
+          <p class="form-error" id="err-brl" role="alert" aria-live="polite"></p>
+
+          <div class="extenso-box">
+            <span class="gen-label">Formatado</span>
+            <strong id="brl-formatted" class="kpi-value">—</strong>
+            <span class="gen-label" style="margin-top: 10px;">Por extenso</span>
+            <p id="brl-extenso" class="extenso-text">—</p>
+            <button type="button" class="btn btn-outline btn-copy" data-copy-target="brl-extenso">Copiar extenso</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Máscaras Rápidas BR &amp; Slug</h2>
+            <p>Padronize CEP, telefone brasileiro e gere slugs limpos para URLs.</p>
+          </div>
+
+          <div class="field">
+            <label for="mask-cep">CEP (8 dígitos)</label>
+            <div class="input-inline">
+              <input type="text" id="mask-cep" value="30130000" autocomplete="off" />
+              <strong class="inline-out" id="out-cep">30130-000</strong>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="mask-tel">Telefone BR (10 ou 11 dígitos)</label>
+            <div class="input-inline">
+              <input type="text" id="mask-tel" value="31999990000" autocomplete="off" />
+              <strong class="inline-out" id="out-tel">(31) 99999-0000</strong>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="mask-slug">Texto para Slug / URL</label>
+            <input type="text" id="mask-slug" value="Relatório Mensal — Finanças & Operações 2026" autocomplete="off" />
+            <div class="slug-row">
+              <code id="out-slug">relatorio-mensal-financas-operacoes-2026</code>
+              <button type="button" class="btn btn-outline btn-copy" data-copy-target="out-slug">Copiar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Texto & Timestamp -->
+    <section id="panel-text" class="panel" role="tabpanel" aria-labelledby="tab-text" hidden>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Analisador e Conversor de Texto</h2>
+            <p>Conte palavras, caracteres e converta rapidamente entre padrões de escrita.</p>
+          </div>
+          <div class="field">
+            <label for="txt-input">Texto de entrada</label>
+            <textarea id="txt-input" rows="5">Utilitários BR — ferramentas rápidas para o dia a dia.</textarea>
+          </div>
+          <div class="kpi-grid kpi-grid-3" id="txt-metrics"></div>
+          <div class="case-grid" id="txt-cases"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head row-between">
+            <div>
+              <h2>Conversor de Timestamp</h2>
+              <p>Converta Unix (segundos ou ms) e ISO 8601 para UTC e horário de Brasília.</p>
+            </div>
+            <button type="button" id="btn-ts-now" class="btn btn-outline">Agora</button>
+          </div>
+          <div class="field">
+            <label for="ts-input">Timestamp Unix ou Data ISO</label>
+            <input type="text" id="ts-input" class="mono-input" autocomplete="off" />
+          </div>
+          <p class="form-error" id="err-ts" role="alert" aria-live="polite"></p>
+          <dl class="breakdown-list" id="ts-output"></dl>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>
+        © <span id="footer-year">2026</span>
+        <a href="https://github.com/gabrielmenezesr" target="_blank" rel="noopener noreferrer">Gabriel Menezes</a>
+        · Licença <a href="https://github.com/gabrielmenezesr/utilitarios-br/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT</a>
+      </p>
+      <p class="muted">100% local no navegador — nenhum dado digitado sai do seu dispositivo.</p>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/utilitarios-engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
