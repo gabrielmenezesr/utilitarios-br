@@ -47,6 +47,12 @@
       <button type="button" class="tab" role="tab" id="tab-nfe" aria-selected="false" aria-controls="panel-nfe" data-tab="nfe">
         Chave NF-e (44d)
       </button>
+      <button type="button" class="tab" role="tab" id="tab-xml-nfe" aria-selected="false" aria-controls="panel-xml-nfe" data-tab="xml-nfe">
+        Leitor XML NF-e
+      </button>
+      <button type="button" class="tab" role="tab" id="tab-boleto" aria-selected="false" aria-controls="panel-boleto" data-tab="boleto">
+        Boleto FEBRABAN
+      </button>
       <button type="button" class="tab" role="tab" id="tab-code" aria-selected="false" aria-controls="panel-code" data-tab="code">
         JSON &amp; XML
       </button>
@@ -55,6 +61,9 @@
       </button>
       <button type="button" class="tab" role="tab" id="tab-text" aria-selected="false" aria-controls="panel-text" data-tab="text">
         Texto &amp; Timestamp
+      </button>
+      <button type="button" class="tab" role="tab" id="tab-devsec" aria-selected="false" aria-controls="panel-devsec" data-tab="devsec">
+        Dev &amp; Segurança
       </button>
     </nav>
 
@@ -135,6 +144,86 @@
 
         <p class="form-error" id="err-nfe" role="alert" aria-live="polite"></p>
         <div id="nfe-grid" class="kpi-grid kpi-grid-3"></div>
+      </div>
+    </section>
+
+    <!-- 2B. Leitor Local de XML NF-e -->
+    <section id="panel-xml-nfe" class="panel" role="tabpanel" aria-labelledby="tab-xml-nfe" hidden>
+      <div class="card">
+        <div class="card-head row-between">
+          <div>
+            <h2>Leitor Local de XML de NF-e</h2>
+            <p>Arraste um arquivo <code>.xml</code> ou cole o conteúdo abaixo. A leitura ocorre 100% na memória do navegador (zero upload).</p>
+          </div>
+          <div class="form-actions">
+            <label class="btn btn-primary file-btn" for="xml-nfe-file">Escolher arquivo .xml</label>
+            <input type="file" id="xml-nfe-file" accept=".xml,text/xml,application/xml" hidden />
+            <button type="button" id="btn-xml-nfe-sample" class="btn btn-outline">XML fictício</button>
+          </div>
+        </div>
+
+        <div id="xml-dropzone" class="dropzone" tabindex="0">
+          Arraste e solte um arquivo <strong>NF-e (.xml)</strong> aqui ou use o botão acima.
+        </div>
+
+        <p class="form-error" id="err-xml-nfe" role="alert" aria-live="polite"></p>
+        <div id="xml-nfe-summary" class="kpi-grid kpi-grid-3"></div>
+
+        <div class="grid-2" style="margin-top: 16px;">
+          <div class="subcard">
+            <h3>Duplicatas / Parcelas</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Parcela</th>
+                    <th>Vencimento</th>
+                    <th>Valor</th>
+                  </tr>
+                </thead>
+                <tbody id="xml-nfe-dups"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="subcard">
+            <h3>Itens da Nota</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Cód.</th>
+                    <th>Descrição</th>
+                    <th>Qtd.</th>
+                    <th>Total</th>
+                  </tr>
+                </thead>
+                <tbody id="xml-nfe-itens"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2C. Boleto Bancário FEBRABAN (47 dígitos) -->
+    <section id="panel-boleto" class="panel" role="tabpanel" aria-labelledby="tab-boleto" hidden>
+      <div class="card">
+        <div class="card-head row-between">
+          <div>
+            <h2>Decodificador de Boleto Bancário (FEBRABAN — 47 dígitos)</h2>
+            <p>Valida os 3 DVs Módulo 10 + DV geral Módulo 11, reconstrói o código de barras (44d) e aplica o <strong>novo fator de vencimento pós-22/02/2025</strong>.</p>
+          </div>
+          <button type="button" id="btn-boleto-sample" class="btn btn-outline">Boleto fictício</button>
+        </div>
+
+        <div class="field">
+          <label for="boleto-input">Linha digitável (47 dígitos, com ou sem pontos/espaços)</label>
+          <input type="text" id="boleto-input" class="mono-input" placeholder="Cole os 47 dígitos da linha digitável..." autocomplete="off" />
+        </div>
+
+        <p class="form-error" id="err-boleto" role="alert" aria-live="polite"></p>
+        <div id="boleto-grid" class="kpi-grid kpi-grid-3"></div>
       </div>
     </section>
 
@@ -264,6 +353,75 @@
         </div>
       </div>
     </section>
+
+    <!-- 6. Dev & Segurança -->
+    <section id="panel-devsec" class="panel" role="tabpanel" aria-labelledby="tab-devsec" hidden>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Base64 (UTF-8) &amp; URL Encode</h2>
+            <p>Codifique e decodifique preservando acentos brasileiros sem corromper caracteres.</p>
+          </div>
+          <div class="field">
+            <label for="b64-input">Texto ou Base64 / URL</label>
+            <textarea id="b64-input" rows="4" spellcheck="false">Operação aprovada — Belo Horizonte / R$ 1.250,00</textarea>
+          </div>
+          <div class="form-actions" style="margin-bottom: 12px;">
+            <button type="button" id="btn-b64-enc" class="btn btn-primary">Base64 Encode</button>
+            <button type="button" id="btn-b64-dec" class="btn btn-outline">Base64 Decode</button>
+            <button type="button" id="btn-url-enc" class="btn btn-outline">URL Encode</button>
+            <button type="button" id="btn-url-dec" class="btn btn-outline">URL Decode</button>
+          </div>
+          <p class="form-error" id="err-b64" role="alert" aria-live="polite"></p>
+          <div class="field">
+            <label for="b64-output">Resultado</label>
+            <textarea id="b64-output" rows="4" readonly spellcheck="false"></textarea>
+          </div>
+          <button type="button" id="btn-b64-copy" class="btn btn-outline">Copiar resultado</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>UUID v4 &amp; Gerador de Senha Forte</h2>
+            <p>Entropia criptográfica local via <code>crypto.getRandomValues</code>.</p>
+          </div>
+
+          <div class="gen-list">
+            <div class="gen-row">
+              <div>
+                <span class="gen-label">UUID v4 (RFC 4122)</span>
+                <strong class="gen-val" id="gen-uuid-val">—</strong>
+              </div>
+              <div class="gen-actions">
+                <button type="button" id="btn-gen-uuid" class="btn btn-primary">Novo</button>
+                <button type="button" class="btn btn-outline btn-copy" data-copy-target="gen-uuid-val">Copiar</button>
+              </div>
+            </div>
+
+            <div class="subcard">
+              <div class="row-between" style="margin-bottom: 10px;">
+                <span class="gen-label">Senha criptográfica (<span id="pw-len-label">20</span> caracteres)</span>
+                <span id="pw-strength" class="badge-pill">—</span>
+              </div>
+              <div class="gen-row" style="margin-bottom: 10px;">
+                <strong class="gen-val" id="gen-pw-val" style="word-break: break-all;">—</strong>
+                <div class="gen-actions">
+                  <button type="button" id="btn-gen-pw" class="btn btn-primary">Gerar</button>
+                  <button type="button" class="btn btn-outline btn-copy" data-copy-target="gen-pw-val">Copiar</button>
+                </div>
+              </div>
+              <input type="range" id="pw-length" min="12" max="48" value="20" aria-label="Tamanho da senha" style="width: 100%; accent-color: var(--accent-strong);" />
+              <div class="pw-opts">
+                <label><input type="checkbox" id="pw-upper" checked /> A–Z</label>
+                <label><input type="checkbox" id="pw-lower" checked /> a–z</label>
+                <label><input type="checkbox" id="pw-num" checked /> 0–9</label>
+                <label><input type="checkbox" id="pw-sym" checked /> Símbolos</label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -280,6 +438,9 @@
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="js/utilitarios-engine.js"></script>
+  <script src="js/boleto-engine.js"></script>
+  <script src="js/nfe-xml-parser.js"></script>
+  <script src="js/dev-security-engine.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
