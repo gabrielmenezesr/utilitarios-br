@@ -18,5 +18,5 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Executar testes unitários do motor de utilitários
-        run: node --test tests/utilitarios-engine.test.js
+      - name: Executar toda a suíte de testes unitários
+        run: node --test tests/*.test.js
