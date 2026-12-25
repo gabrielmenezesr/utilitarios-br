@@ -2,6 +2,9 @@
   'use strict';
 
   const u = window.UtilitariosBR;
+  const boleto = window.UtilitariosBoleto;
+  const nfeXml = window.UtilitariosNFeXML;
+  const devSec = window.UtilitariosDevSec;
   const STORAGE_THEME = 'utilitarios_br_theme';
 
   function $(id) {
@@ -366,11 +369,240 @@
     updateDocValidation();
     refreshGenerators();
     updateNFe();
+    initXmlNFe();
+    initBoleto();
     setCodeMode('json');
     updateBrl();
     updateMasks();
     updateTextAnalysis();
     updateTimestamp();
+    initDevSec();
+  }
+
+  // 2B. Leitor Local de XML NF-e
+  function renderXmlNFe(xmlTexto) {
+    setText('err-xml-nfe', '');
+    const summary = $('xml-nfe-summary');
+    const dupsBody = $('xml-nfe-dups');
+    const itensBody = $('xml-nfe-itens');
+    summary.textContent = '';
+    dupsBody.textContent = '';
+    itensBody.textContent = '';
+
+    try {
+      const nota = nfeXml.lerXmlNFe(xmlTexto);
+      const emiDoc = nota.emitente.documento.length === 14 ? u.formatarCNPJ(nota.emitente.documento) : u.formatarCPF(nota.emitente.documento);
+      const dstDoc = nota.destinatario.documento.length === 14 ? u.formatarCNPJ(nota.destinatario.documento) : u.formatarCPF(nota.destinatario.documento);
+
+      [
+        ['NF-e / Série', `Nº ${nota.numero} · Série ${nota.serie} (Mod. ${nota.modelo})`, 'kpi-ok'],
+        ['Valor Total da NF', u.formatarMoedaBRL(nota.totais.valorNota), 'kpi-ok'],
+        ['Natureza da Operação', nota.naturezaOperacao || '—', ''],
+        ['Emitente', `${nota.emitente.nome || '—'} (${emiDoc || '—'}) · ${nota.emitente.uf || '—'}`, ''],
+        ['Destinatário', `${nota.destinatario.nome || '—'} (${dstDoc || '—'}) · ${nota.destinatario.uf || '—'}`, ''],
+        ['Chave de Acesso', nota.chaveAcesso ? u.formatarChaveNFe(nota.chaveAcesso) : '—', ''],
+      ].forEach(([label, val, cls]) => {
+        const div = document.createElement('div');
+        div.className = `kpi ${cls}`.trim();
+        const sp = document.createElement('span');
+        sp.className = 'kpi-label';
+        sp.textContent = label;
+        const st = document.createElement('strong');
+        st.className = 'kpi-value';
+        st.textContent = val;
+        div.append(sp, st);
+        summary.appendChild(div);
+      });
+
+      if (nota.duplicatas.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 3;
+        td.className = 'muted';
+        td.textContent = 'Sem duplicatas (<dup>) informadas no XML.';
+        tr.appendChild(td);
+        dupsBody.appendChild(tr);
+      } else {
+        nota.duplicatas.forEach((d) => {
+          const tr = document.createElement('tr');
+          const parts = d.vencimento.split('-');
+          const vencBr = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : d.vencimento || '—';
+          [d.numero, vencBr, u.formatarMoedaBRL(d.valor)].forEach((t) => {
+            const td = document.createElement('td');
+            td.textContent = t;
+            tr.appendChild(td);
+          });
+          dupsBody.appendChild(tr);
+        });
+      }
+
+      if (nota.itens.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 4;
+        td.className = 'muted';
+        td.textContent = 'Nenhum item encontrado.';
+        tr.appendChild(td);
+        itensBody.appendChild(tr);
+      } else {
+        nota.itens.forEach((it) => {
+          const tr = document.createElement('tr');
+          [it.codigo || String(it.ordem), it.descricao || '—', `${it.quantidade} ${it.unidade}`.trim(), u.formatarMoedaBRL(it.valorTotal)].forEach((t) => {
+            const td = document.createElement('td');
+            td.textContent = t;
+            tr.appendChild(td);
+          });
+          itensBody.appendChild(tr);
+        });
+      }
+    } catch (err) {
+      setText('err-xml-nfe', err.message);
+    }
+  }
+
+  function initXmlNFe() {
+    const fileInput = $('xml-nfe-file');
+    const dropzone = $('xml-dropzone');
+
+    function handleFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        renderXmlNFe(String(reader.result || ''));
+        showToast(`XML lido localmente: ${file.name}`);
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    fileInput.addEventListener('change', () => handleFile(fileInput.files[0]));
+    $('btn-xml-nfe-sample').addEventListener('click', () => {
+      renderXmlNFe(nfeXml.gerarXmlNFeExemplo());
+      showToast('XML fictício carregado.');
+    });
+
+    dropzone.addEventListener('dragover', (ev) => {
+      ev.preventDefault();
+      dropzone.classList.add('is-dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('is-dragover'));
+    dropzone.addEventListener('drop', (ev) => {
+      ev.preventDefault();
+      dropzone.classList.remove('is-dragover');
+      if (ev.dataTransfer && ev.dataTransfer.files[0]) {
+        handleFile(ev.dataTransfer.files[0]);
+      }
+    });
+
+    renderXmlNFe(nfeXml.gerarXmlNFeExemplo());
+  }
+
+  // 2C. Boleto FEBRABAN
+  function updateBoleto() {
+    const raw = $('boleto-input').value.trim();
+    const grid = $('boleto-grid');
+    grid.textContent = '';
+    setText('err-boleto', '');
+    if (!raw) return;
+
+    try {
+      const res = boleto.decodificarLinhaDigitavel(raw);
+      const vencDetail =
+        res.vencimento.ciclo === 'pos_2025'
+          ? `${res.vencimento.dataVigente} (fator ${res.vencimento.fator} · ciclo pós-22/02/2025)`
+          : res.vencimento.dataVigente;
+
+      [
+        ['Validação FEBRABAN', res.valido ? 'Linha digitável válida (Mód. 10 + Mód. 11)' : 'Dígito verificador inválido', res.valido ? 'kpi-ok' : 'kpi-err'],
+        ['Banco Emissor', `${res.bancoCodigo} — ${res.bancoNome}`, ''],
+        ['Valor Nominal', res.valorCentavos > 0 ? u.formatarMoedaBRL(res.valorReais) : 'Sem valor fixo (R$ 0,00)', 'kpi-ok'],
+        ['Vencimento', vencDetail, ''],
+        ['Moeda', `${res.moedaCodigo} — ${res.moedaNome}`, ''],
+        ['DVs Conferidos', `C1:${res.camposValidos.campo1 ? 'OK' : 'ERRO'} · C2:${res.camposValidos.campo2 ? 'OK' : 'ERRO'} · C3:${res.camposValidos.campo3 ? 'OK' : 'ERRO'} · Geral:${res.camposValidos.dvGeral ? 'OK' : 'ERRO'}`, res.valido ? 'kpi-ok' : 'kpi-err'],
+        ['Código de Barras (44d)', res.codigoBarras, ''],
+        ['Linha Formatada', res.linhaFormatada, ''],
+      ].forEach(([label, val, cls]) => {
+        const div = document.createElement('div');
+        div.className = `kpi ${cls}`.trim();
+        const sp = document.createElement('span');
+        sp.className = 'kpi-label';
+        sp.textContent = label;
+        const st = document.createElement('strong');
+        st.className = 'kpi-value';
+        st.textContent = val;
+        div.append(sp, st);
+        grid.appendChild(div);
+      });
+    } catch (err) {
+      setText('err-boleto', err.message);
+    }
+  }
+
+  function initBoleto() {
+    $('boleto-input').value = boleto.gerarBoletoExemplo();
+    $('boleto-input').addEventListener('input', updateBoleto);
+    $('btn-boleto-sample').addEventListener('click', () => {
+      $('boleto-input').value = boleto.gerarBoletoExemplo();
+      updateBoleto();
+    });
+    updateBoleto();
+  }
+
+  // 6. Dev & Segurança
+  function initDevSec() {
+    const runPw = () => {
+      setText('pw-len-label', $('pw-length').value);
+      try {
+        const res = devSec.gerarSenhaForte({
+          tamanho: Number($('pw-length').value),
+          maiusculas: $('pw-upper').checked,
+          minusculas: $('pw-lower').checked,
+          numeros: $('pw-num').checked,
+          simbolos: $('pw-sym').checked,
+        });
+        setText('gen-pw-val', res.senha);
+        setText('pw-strength', `${res.forca} (${res.entropiaBits} bits)`);
+      } catch (err) {
+        setText('gen-pw-val', err.message);
+        setText('pw-strength', '—');
+      }
+    };
+
+    $('btn-b64-enc').addEventListener('click', () => {
+      setText('err-b64', '');
+      $('b64-output').value = devSec.codificarBase64Utf8($('b64-input').value);
+    });
+    $('btn-b64-dec').addEventListener('click', () => {
+      setText('err-b64', '');
+      try {
+        $('b64-output').value = devSec.decodificarBase64Utf8($('b64-input').value);
+      } catch (err) {
+        setText('err-b64', err.message);
+      }
+    });
+    $('btn-url-enc').addEventListener('click', () => {
+      setText('err-b64', '');
+      $('b64-output').value = encodeURIComponent($('b64-input').value);
+    });
+    $('btn-url-dec').addEventListener('click', () => {
+      setText('err-b64', '');
+      try {
+        $('b64-output').value = decodeURIComponent($('b64-input').value);
+      } catch (err) {
+        setText('err-b64', 'URL codificada inválida.');
+      }
+    });
+    $('btn-b64-copy').addEventListener('click', () => copyText($('b64-output').value));
+
+    $('btn-gen-uuid').addEventListener('click', () => setText('gen-uuid-val', devSec.gerarUuidV4()));
+    $('btn-gen-pw').addEventListener('click', runPw);
+    ['pw-length', 'pw-upper', 'pw-lower', 'pw-num', 'pw-sym'].forEach((id) => {
+      $(id).addEventListener('input', runPw);
+      $(id).addEventListener('change', runPw);
+    });
+
+    $('b64-output').value = devSec.codificarBase64Utf8($('b64-input').value);
+    setText('gen-uuid-val', devSec.gerarUuidV4());
+    runPw();
   }
 
   document.addEventListener('DOMContentLoaded', init);
